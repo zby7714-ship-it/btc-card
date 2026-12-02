@@ -102,7 +102,7 @@ export default async function handler(req) {
   const signals = d.signals || [];
 
   const fvgRows = Math.max(1, bears.length) + Math.max(1, bulls.length);
-  const height = 740 + fvgRows * 38 + Math.max(1, signals.length) * 34;
+  const height = 780 + fvgRows * 52 + Math.max(1, signals.length) * 36;
 
   const fngScore = Number(d.fng?.score ?? 50);
   const fngColor = fngScore <= 25 ? "#10B981" : fngScore >= 75 ? "#F43F5E" : "#E2E8F0";
