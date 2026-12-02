@@ -20,11 +20,11 @@ async function loadChineseFont(text) {
     const css = await fetch(url, {
       headers: {
         "User-Agent":
-          "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_8; de-at) AppleWebKit/533.21.1 (KHTML, like Gecko) Version/5.0.5 Safari/533.21.1",
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
       },
     }).then((r) => r.text());
 
-    const matches = [...css.matchAll(/font-weight:\s*(\d+);[\s\S]*?src:\s*url\(([^)]+)\)\s*format\('(opentype|truetype)'\)/g)];
+    const matches = [...css.matchAll(/font-weight:\s*(\d+);[\s\S]*?src:\s*url\(([^)]+)\)\s*format\(['"](?:opentype|truetype|woff2?)['"]\)/g)];
     const fonts = [];
     for (const m of matches) {
       const weight = Number(m[1]);
@@ -45,38 +45,42 @@ async function loadChineseFont(text) {
 }
 
 const DEMO_DATA = {
-  timeStr: "2026/12/03 03:00 (UTC+8)",
-  price: "$59,447",
-  futures: { source: "OKX 永续", funding: "+0.0077%", annual: "+8.4%", oiBtc: "34,049 BTC", oiUsd: "$2.02B" },
+  timeStr: "2026/12/03 04:00 (UTC+8 | 每10分钟播报)",
+  price: "$59,797",
+  futures: { source: "OKX 永续", funding: "+0.0084%", annual: "+9.2%", oiBtc: "34,084 BTC", oiUsd: "$2.04B" },
   etf: {
     sum5d: "-1,579.9M",
     isPos: false,
     days: [
-      { date: "11/25", val: -453.0 },
-      { date: "11/27", val: -389.0 },
-      { date: "11/30", val: -423.5 },
-      { date: "12/01", val: -314.4 },
-      { date: "12/02", val: 0.0 },
+      { date: "25 Nov", val: -453.0 },
+      { date: "27 Nov", val: -389.0 },
+      { date: "30 Nov", val: -423.5 },
+      { date: "01 Dec", val: -314.4 },
+      { date: "02 Dec", val: 0.0 },
     ],
   },
   fng: { score: 12, label: "极度恐慌", diff: "+0" },
-  ls: { source: "OKX 多空人数", ratio: "2.96", longPct: 74.7, shortPct: 25.3 },
+  ls: { source: "OKX 多空人数", ratio: "2.95", longPct: 74.7, shortPct: 25.3 },
+  fibs: [
+    { tf: "1H", dir: "反弹", range: "$58,200 ~ $61,400", f382: "$59,422", f500: "$59,800", f618: "$60,178", pos: "0.382~0.5" },
+    { tf: "4H", dir: "反弹", range: "$55,100 ~ $64,800", f382: "$58,805", f500: "$59,950", f618: "$61,095", pos: "0.382~0.5" },
+    { tf: "1D", dir: "回调", range: "$49,000 ~ $72,500", f382: "$63,523", f500: "$60,750", f618: "$57,977", pos: "0.5~0.618" },
+  ],
   fvg: {
     meta: "1H · Bybit 永续",
     bears: [
-      { range: "$62,221 ~ $62,582", poc: "$62,498", tag: "+4.70%" },
-      { range: "$66,034 ~ $66,516", poc: "$66,500", tag: "+11.12%" },
+      { range: "$62,221 ~ $62,582", poc: "$62,498", tag: "+4.09%" },
+      { range: "$66,034 ~ $66,516", poc: "$66,500", tag: "+10.47%" },
     ],
     bulls: [
-      { range: "$58,367 ~ $58,751", poc: "$58,534", tag: "-1.14%" },
-      { range: "$56,477 ~ $57,700", poc: "$57,578", tag: "-2.91%" },
+      { range: "$58,367 ~ $58,751", poc: "$58,534", tag: "-1.72%" },
+      { range: "$56,477 ~ $57,700", poc: "$57,578", tag: "-3.47%" },
     ],
   },
   signals: [
     { color: "#94A3B8", text: "资金费率健康" },
     { color: "#F43F5E", text: "现货 ETF 近 5 日大额净流出：机构阶段性撤退" },
     { color: "#10B981", text: "市场极度恐慌 (12)：中长线左侧情绪冰点" },
-    { color: "#F43F5E", text: "多空比偏高 (2.96)：多头过于拥挤" },
   ],
 };
 
@@ -92,236 +96,261 @@ export default async function handler(req) {
 
   const allText =
     JSON.stringify(d) +
-    "BTC 实时资金与结构看板合约结构资金费率年化持仓量多空倾向多空恐慌贪婪指数较昨日现货ETF近5日净流累计活跃FVG缺口与量能POC上方空头压制区下方多头支撑区暂无未回补缺口综合信号区间内";
+    "BTC实时资金与结构看板当前参考价合约结构年化多空倾向市场情绪较昨日美国现货ETF近5日净流累计活跃FVG缺口与量能POC上方空头压制区下方多头支撑区暂无未回补缺口综合信号区间内自动斐波那契关键位周期波段区间现价位置反弹回调突破跌破共振";
   const fonts = await loadChineseFont(allText);
 
   const etfDays = d.etf?.days || [];
   const maxAbsEtf = Math.max(1, ...etfDays.map((x) => Math.abs(x.val)));
+  const fibs = d.fibs || [];
   const bears = d.fvg?.bears || [];
   const bulls = d.fvg?.bulls || [];
   const signals = d.signals || [];
 
   const fvgRows = Math.max(1, bears.length) + Math.max(1, bulls.length);
-  const height = 780 + fvgRows * 52 + Math.max(1, signals.length) * 36;
+  const fibHeight = fibs.length > 0 ? 115 + fibs.length * 42 : 0;
+  const height = 780 + fibHeight + fvgRows * 52 + Math.max(1, signals.length) * 38;
 
-  const fngScore = Number(d.fng?.score ?? 50);
-  const fngColor = fngScore <= 25 ? "#10B981" : fngScore >= 75 ? "#F43F5E" : "#E2E8F0";
+  const cardStyle = {
+    flexDirection: "column",
+    backgroundColor: "#11161F",
+    border: "1px solid #1E293B",
+    borderRadius: "14px",
+    padding: "18px 20px",
+  };
 
-  const card = div(
-    {
-      width: "900px",
-      height: `${height}px`,
-      backgroundColor: "#0B0E14",
-      color: "#F1F5F9",
-      fontFamily: "NotoSansSC, sans-serif",
-      flexDirection: "column",
-      padding: "36px 40px",
-      gap: "20px",
-    },
+  const renderFvgRow = (item, isBear) =>
     div(
       {
         justifyContent: "space-between",
-        alignItems: "flex-end",
-        borderBottom: "1px solid #1E293B",
-        paddingBottom: "18px",
+        alignItems: "center",
+        padding: "10px 14px",
+        marginTop: "8px",
+        borderRadius: "8px",
+        backgroundColor: isBear ? "rgba(244,63,94,0.08)" : "rgba(16,185,129,0.08)",
+        borderLeft: `4px solid ${isBear ? "#F43F5E" : "#10B981"}`,
       },
+      div({ fontSize: "17px", fontWeight: 700, color: "#F1F5F9", width: "260px" }, item.range),
+      div({ fontSize: "15px", color: "#94A3B8" }, `POC ${item.poc}`),
+      div(
+        {
+          fontSize: "15px",
+          fontWeight: 700,
+          color: item.tag.includes("区间") ? "#F59E0B" : isBear ? "#FB7185" : "#34D399",
+          width: "110px",
+          justifyContent: "flex-end",
+        },
+        item.tag
+      )
+    );
+
+  const tree = div(
+    {
+      width: "900px",
+      height: `${height}px`,
+      flexDirection: "column",
+      backgroundColor: "#0B0F17",
+      color: "#F8FAFC",
+      padding: "32px 36px",
+      fontFamily: "NotoSansSC, sans-serif",
+      gap: "18px",
+    },
+
+    // 顶部标题栏
+    div(
+      { justifyContent: "space-between", alignItems: "flex-end", borderBottom: "1px solid #1E293B", paddingBottom: "18px" },
       div(
         { flexDirection: "column", gap: "6px" },
-        div({ fontSize: "30px", fontWeight: 700, color: "#FFFFFF", letterSpacing: "0.5px" }, "BTC 实时资金与结构看板"),
+        div({ fontSize: "30px", fontWeight: 700, color: "#F8FAFC" }, "BTC 实时资金与结构看板"),
         div({ fontSize: "15px", color: "#64748B" }, d.timeStr || "")
       ),
       div(
         { flexDirection: "column", alignItems: "flex-end", gap: "4px" },
         div({ fontSize: "13px", color: "#64748B" }, "当前参考价"),
-        div({ fontSize: "34px", fontWeight: 700, color: "#38BDF8" }, d.price || "--")
+        div({ fontSize: "38px", fontWeight: 700, color: "#38BDF8" }, d.price || "--")
       )
     ),
+
+    // 第一行：三列核心指标
     div(
       { gap: "16px", width: "100%" },
+      // 合约结构
       div(
-        {
-          flex: 1.2,
-          backgroundColor: "#131823",
-          border: "1px solid #1E293B",
-          borderRadius: "14px",
-          padding: "18px 20px",
-          flexDirection: "column",
-          gap: "10px",
-        },
+        { ...cardStyle, flex: 1.15, gap: "10px" },
         div(
           { justifyContent: "space-between", alignItems: "center" },
-          div({ fontSize: "15px", color: "#94A3B8", fontWeight: 700 }, "合约结构"),
+          div({ fontSize: "14px", color: "#94A3B8" }, "合约结构"),
           div({ fontSize: "12px", color: "#64748B" }, d.futures?.source || "")
         ),
         div(
           { alignItems: "baseline", gap: "8px" },
-          div({ fontSize: "24px", fontWeight: 700, color: "#F8FAFC" }, d.futures?.funding || "--"),
-          div({ fontSize: "13px", color: "#64748B" }, `年化 ${d.futures?.annual || "--"}`)
+          div({ fontSize: "26px", fontWeight: 700, color: "#F8FAFC" }, d.futures?.funding || "--"),
+          div({ fontSize: "13px", color: "#94A3B8" }, `年化 ${d.futures?.annual || "--"}`)
         ),
         div({ fontSize: "14px", color: "#94A3B8" }, `OI: ${d.futures?.oiBtc || "--"} (${d.futures?.oiUsd || "--"})`)
       ),
+      // 多空倾向
       div(
-        {
-          flex: 1.15,
-          backgroundColor: "#131823",
-          border: "1px solid #1E293B",
-          borderRadius: "14px",
-          padding: "18px 20px",
-          flexDirection: "column",
-          gap: "10px",
-        },
+        { ...cardStyle, flex: 1.1, gap: "10px" },
         div(
           { justifyContent: "space-between", alignItems: "center" },
-          div({ fontSize: "15px", color: "#94A3B8", fontWeight: 700 }, "多空倾向"),
+          div({ fontSize: "14px", color: "#94A3B8" }, "多空倾向"),
           div({ fontSize: "12px", color: "#64748B" }, d.ls?.source || "")
         ),
         div(
           { alignItems: "baseline", gap: "10px" },
-          div(
-            {
-              fontSize: "26px",
-              fontWeight: 700,
-              color: Number(d.ls?.ratio) >= 2 ? "#F43F5E" : Number(d.ls?.ratio) <= 0.7 ? "#10B981" : "#F8FAFC",
-            },
-            d.ls?.ratio || "--"
-          ),
-          div({ fontSize: "13px", color: "#94A3B8" }, `多 ${d.ls?.longPct ?? 50}% / 空 ${d.ls?.shortPct ?? 50}%`)
+          div({ fontSize: "26px", fontWeight: 700, color: Number(d.ls?.ratio) >= 2 ? "#F43F5E" : "#38BDF8" }, d.ls?.ratio || "--"),
+          div({ fontSize: "13px", color: "#94A3B8" }, `多 ${d.ls?.longPct ?? "--"}% / 空 ${d.ls?.shortPct ?? "--"}%`)
         ),
         div(
-          { width: "100%", height: "8px", backgroundColor: "#F43F5E", borderRadius: "4px", overflow: "hidden" },
-          div({ width: `${Math.min(100, Math.max(0, d.ls?.longPct ?? 50))}%`, height: "8px", backgroundColor: "#10B981" })
+          { width: "100%", height: "8px", borderRadius: "4px", overflow: "hidden", backgroundColor: "#1E293B" },
+          div({ width: `${d.ls?.longPct || 50}%`, height: "100%", backgroundColor: "#10B981" }),
+          div({ width: `${d.ls?.shortPct || 50}%`, height: "100%", backgroundColor: "#F43F5E" })
         )
       ),
+      // 市场情绪
       div(
-        {
-          flex: 0.85,
-          backgroundColor: "#131823",
-          border: "1px solid #1E293B",
-          borderRadius: "14px",
-          padding: "18px 20px",
-          flexDirection: "column",
-          gap: "10px",
-        },
-        div({ fontSize: "15px", color: "#94A3B8", fontWeight: 700 }, "市场情绪"),
+        { ...cardStyle, flex: 0.85, gap: "10px" },
+        div({ fontSize: "14px", color: "#94A3B8" }, "市场情绪"),
         div(
           { alignItems: "baseline", gap: "6px" },
-          div({ fontSize: "28px", fontWeight: 700, color: fngColor }, `${d.fng?.score ?? "--"}`),
+          div(
+            {
+              fontSize: "28px",
+              fontWeight: 700,
+              color: (d.fng?.score ?? 50) <= 25 ? "#10B981" : (d.fng?.score ?? 50) >= 75 ? "#F43F5E" : "#F59E0B",
+            },
+            String(d.fng?.score ?? "--")
+          ),
           div({ fontSize: "14px", color: "#64748B" }, "/ 100")
         ),
-        div({ fontSize: "14px", color: fngColor }, `${d.fng?.label || "--"}  (较昨日 ${d.fng?.diff || "0"})`)
+        div(
+          { fontSize: "14px", color: "#10B981" },
+          `${d.fng?.label || "--"} (较昨日 ${d.fng?.diff || "0"})`
+        )
       )
     ),
+
+    // 第二行：美国现货 ETF 柱状图
     div(
-      {
-        backgroundColor: "#131823",
-        border: "1px solid #1E293B",
-        borderRadius: "14px",
-        padding: "18px 22px",
-        flexDirection: "column",
-        gap: "14px",
-      },
+      { ...cardStyle, gap: "14px" },
       div(
         { justifyContent: "space-between", alignItems: "center" },
-        div({ fontSize: "16px", color: "#E2E8F0", fontWeight: 700 }, "美国现货 ETF 近 5 日净流 (USD)"),
+        div({ fontSize: "15px", fontWeight: 700, color: "#E2E8F0" }, "美国现货 ETF 近 5 日净流 (USD)"),
         div(
-          {
-            fontSize: "18px",
-            fontWeight: 700,
-            color: d.etf?.isPos ? "#10B981" : "#F43F5E",
-          },
+          { fontSize: "18px", fontWeight: 700, color: d.etf?.isPos ? "#10B981" : "#F43F5E" },
           `5 日累计: ${d.etf?.sum5d || "--"}`
         )
       ),
       div(
-        { justifyContent: "space-between", alignItems: "flex-end", gap: "14px", height: "110px", paddingTop: "8px" },
+        { justifyContent: "space-around", alignItems: "flex-end", height: "110px", paddingTop: "10px" },
         ...etfDays.map((item) => {
-          const h = Math.max(8, Math.round((Math.abs(item.val) / maxAbsEtf) * 58));
+          const barH = Math.max(8, Math.round((Math.abs(item.val) / maxAbsEtf) * 58));
           const isPos = item.val >= 0;
-          const barColor = item.val === 0 ? "#475569" : isPos ? "#10B981" : "#F43F5E";
           return div(
-            { flex: 1, flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: "6px" },
+            { flexDirection: "column", alignItems: "center", gap: "6px", width: "120px" },
             div(
-              { fontSize: "13px", fontWeight: 700, color: barColor },
+              { fontSize: "13px", fontWeight: 700, color: item.val === 0 ? "#64748B" : isPos ? "#34D399" : "#FB7185" },
               `${item.val > 0 ? "+" : ""}${item.val.toFixed(1)}M`
             ),
-            div({ width: "54px", height: `${h}px`, backgroundColor: barColor, borderRadius: "6px" }),
+            div({
+              width: "52px",
+              height: `${barH}px`,
+              borderRadius: "6px",
+              backgroundColor: item.val === 0 ? "#334155" : isPos ? "#10B981" : "#F43F5E",
+            }),
             div({ fontSize: "12px", color: "#64748B" }, item.date)
           );
         })
       )
     ),
+
+    // 第三行：多周期自动斐波那契 (1H / 4H / 1D)
+    fibs.length > 0 &&
+      div(
+        { ...cardStyle, gap: "10px" },
+        div(
+          { justifyContent: "space-between", alignItems: "center" },
+          div({ fontSize: "16px", fontWeight: 700, color: "#E2E8F0" }, "自动斐波那契关键位 (ZigZag)"),
+          div({ fontSize: "13px", color: "#64748B" }, "1H · 4H · 1D")
+        ),
+        // 表头
+        div(
+          { fontSize: "12px", color: "#64748B", padding: "4px 10px", borderBottom: "1px solid #1E293B" },
+          div({ width: "92px" }, "周期"),
+          div({ width: "205px" }, "波段区间 (低 ~ 高)"),
+          div({ width: "115px" }, "0.382"),
+          div({ width: "115px" }, "0.500"),
+          div({ width: "115px" }, "0.618"),
+          div({ flex: 1, justifyContent: "flex-end" }, "现价位置")
+        ),
+        ...fibs.map((f) => {
+          const isRebound = f.dir === "反弹";
+          return div(
+            {
+              alignItems: "center",
+              padding: "8px 10px",
+              borderRadius: "8px",
+              backgroundColor: "rgba(30,41,59,0.45)",
+              fontSize: "14px",
+            },
+            div(
+              { width: "92px", alignItems: "center", gap: "6px" },
+              div({ fontWeight: 700, color: "#F8FAFC" }, f.tf),
+              div(
+                {
+                  fontSize: "11px",
+                  padding: "2px 6px",
+                  borderRadius: "4px",
+                  backgroundColor: isRebound ? "rgba(16,185,129,0.16)" : "rgba(244,63,94,0.16)",
+                  color: isRebound ? "#34D399" : "#FB7185",
+                },
+                f.dir
+              )
+            ),
+            div({ width: "205px", fontSize: "13px", color: "#94A3B8" }, f.range),
+            div({ width: "115px", color: "#CBD5E1" }, f.f382),
+            div({ width: "115px", fontWeight: 700, color: "#38BDF8" }, f.f500),
+            div({ width: "115px", fontWeight: 700, color: "#F59E0B" }, f.f618),
+            div({ flex: 1, justifyContent: "flex-end", fontSize: "13px", fontWeight: 700, color: "#E2E8F0" }, f.pos)
+          );
+        })
+      ),
+
+    // 第四行：活跃 FVG 与 POC
     div(
-      {
-        backgroundColor: "#131823",
-        border: "1px solid #1E293B",
-        borderRadius: "14px",
-        padding: "18px 22px",
-        flexDirection: "column",
-        gap: "12px",
-      },
+      { ...cardStyle, gap: "12px" },
       div(
         { justifyContent: "space-between", alignItems: "center" },
-        div({ fontSize: "16px", color: "#E2E8F0", fontWeight: 700 }, "活跃 FVG 缺口与量能 POC"),
+        div({ fontSize: "16px", fontWeight: 700, color: "#E2E8F0" }, "活跃 FVG 缺口与量能 POC"),
         div({ fontSize: "13px", color: "#64748B" }, d.fvg?.meta || "")
       ),
-      div({ fontSize: "13px", color: "#F43F5E", fontWeight: 700, marginTop: "2px" }, "上方空头 FVG (压制区)"),
-      ...(bears.length
-        ? bears.map((b) =>
-            div(
-              {
-                justifyContent: "space-between",
-                alignItems: "center",
-                backgroundColor: "#1A1320",
-                borderLeft: "4px solid #F43F5E",
-                borderRadius: "6px",
-                padding: "8px 14px",
-              },
-              div({ fontSize: "15px", fontWeight: 700, color: "#F8FAFC" }, b.range),
-              div({ fontSize: "14px", color: "#CBD5E1" }, `POC  ${b.poc}`),
-              div({ fontSize: "14px", fontWeight: 700, color: "#F43F5E" }, b.tag)
-            )
-          )
-        : [div({ fontSize: "14px", color: "#64748B", paddingLeft: "6px" }, "暂无未回补缺口")]),
-      div({ fontSize: "13px", color: "#10B981", fontWeight: 700, marginTop: "6px" }, "下方多头 FVG (支撑区)"),
-      ...(bulls.length
-        ? bulls.map((b) =>
-            div(
-              {
-                justifyContent: "space-between",
-                alignItems: "center",
-                backgroundColor: "#0F1E1C",
-                borderLeft: "4px solid #10B981",
-                borderRadius: "6px",
-                padding: "8px 14px",
-              },
-              div({ fontSize: "15px", fontWeight: 700, color: "#F8FAFC" }, b.range),
-              div({ fontSize: "14px", color: "#CBD5E1" }, `POC  ${b.poc}`),
-              div({ fontSize: "14px", fontWeight: 700, color: "#10B981" }, b.tag)
-            )
-          )
-        : [div({ fontSize: "14px", color: "#64748B", paddingLeft: "6px" }, "暂无未回补缺口")])
+      div(
+        { flexDirection: "column" },
+        div({ fontSize: "13px", color: "#FB7185", fontWeight: 700 }, "上方空头 FVG (压制区)"),
+        ...(bears.length ? bears.map((b) => renderFvgRow(b, true)) : [div({ fontSize: "14px", color: "#64748B", marginTop: "6px" }, "暂无未回补空头缺口")])
+      ),
+      div(
+        { flexDirection: "column", marginTop: "4px" },
+        div({ fontSize: "13px", color: "#34D399", fontWeight: 700 }, "下方多头 FVG (支撑区)"),
+        ...(bulls.length ? bulls.map((b) => renderFvgRow(b, false)) : [div({ fontSize: "14px", color: "#64748B", marginTop: "6px" }, "暂无未回补多头缺口")])
+      )
     ),
+
+    // 第五行：综合信号
     div(
-      {
-        backgroundColor: "#131823",
-        border: "1px solid #1E293B",
-        borderRadius: "14px",
-        padding: "16px 22px",
-        flexDirection: "column",
-        gap: "8px",
-      },
-      div({ fontSize: "15px", color: "#94A3B8", fontWeight: 700, marginBottom: "2px" }, "综合信号"),
+      { ...cardStyle, gap: "10px" },
+      div({ fontSize: "15px", fontWeight: 700, color: "#94A3B8" }, "综合信号"),
       ...signals.map((s) =>
         div(
           { alignItems: "center", gap: "10px" },
-          div({ width: "9px", height: "9px", borderRadius: "5px", backgroundColor: s.color }),
+          div({ width: "8px", height: "8px", borderRadius: "4px", backgroundColor: s.color || "#94A3B8" }),
           div({ fontSize: "15px", color: "#E2E8F0" }, s.text)
         )
       )
     )
   );
 
-  return new ImageResponse(card, {
+  return new ImageResponse(tree, {
     width: 900,
     height,
     fonts: fonts.length ? fonts : undefined,
