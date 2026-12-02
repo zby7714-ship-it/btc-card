@@ -62,9 +62,9 @@ const DEMO_DATA = {
   fng: { score: 12, label: "极度恐慌", diff: "+0" },
   ls: { source: "OKX 多空人数", ratio: "2.95", longPct: 74.7, shortPct: 25.3 },
   fibs: [
-    { tf: "1H", dir: "反弹", range: "$58,200 ~ $61,400", f382: "$59,422", f500: "$59,800", f618: "$60,178", pos: "0.382~0.5" },
-    { tf: "4H", dir: "反弹", range: "$55,100 ~ $64,800", f382: "$58,805", f500: "$59,950", f618: "$61,095", pos: "0.382~0.5" },
-    { tf: "1D", dir: "回调", range: "$49,000 ~ $72,500", f382: "$63,523", f500: "$60,750", f618: "$57,977", pos: "0.5~0.618" },
+    { tf: "1H", dir: "反弹", range: "$58,200 ~ $61,400", f382: "$59,422", f500: "$59,800", f618: "$60,178", f786: "$60,715", pos: "0.382~0.5" },
+    { tf: "4H", dir: "反弹", range: "$55,100 ~ $64,800", f382: "$58,805", f500: "$59,950", f618: "$61,095", f786: "$62,724", pos: "0.382~0.5" },
+    { tf: "1D", dir: "回调", range: "$49,000 ~ $72,500", f382: "$63,523", f500: "$60,750", f618: "$57,977", f786: "$54,029", pos: "0.5~0.618" },
   ],
   fvg: {
     meta: "1H · Bybit 永续",
@@ -173,7 +173,6 @@ export default async function handler(req) {
     // 第一行：三列核心指标
     div(
       { gap: "16px", width: "100%" },
-      // 合约结构
       div(
         { ...cardStyle, flex: 1.15, gap: "10px" },
         div(
@@ -188,7 +187,6 @@ export default async function handler(req) {
         ),
         div({ fontSize: "14px", color: "#94A3B8" }, `OI: ${d.futures?.oiBtc || "--"} (${d.futures?.oiUsd || "--"})`)
       ),
-      // 多空倾向
       div(
         { ...cardStyle, flex: 1.1, gap: "10px" },
         div(
@@ -207,7 +205,6 @@ export default async function handler(req) {
           div({ width: `${d.ls?.shortPct || 50}%`, height: "100%", backgroundColor: "#F43F5E" })
         )
       ),
-      // 市场情绪
       div(
         { ...cardStyle, flex: 0.85, gap: "10px" },
         div({ fontSize: "14px", color: "#94A3B8" }, "市场情绪"),
@@ -264,7 +261,7 @@ export default async function handler(req) {
       )
     ),
 
-    // 第三行：多周期自动斐波那契 (1H / 4H / 1D)
+    // 第三行：多周期自动斐波那契 (1H / 4H / 1D，含 0.786)
     fibs.length > 0 &&
       div(
         { ...cardStyle, gap: "10px" },
@@ -273,14 +270,14 @@ export default async function handler(req) {
           div({ fontSize: "16px", fontWeight: 700, color: "#E2E8F0" }, "自动斐波那契关键位 (ZigZag)"),
           div({ fontSize: "13px", color: "#64748B" }, "1H · 4H · 1D")
         ),
-        // 表头
         div(
           { fontSize: "12px", color: "#64748B", padding: "4px 10px", borderBottom: "1px solid #1E293B" },
-          div({ width: "92px" }, "周期"),
-          div({ width: "205px" }, "波段区间 (低 ~ 高)"),
-          div({ width: "115px" }, "0.382"),
-          div({ width: "115px" }, "0.500"),
-          div({ width: "115px" }, "0.618"),
+          div({ width: "86px" }, "周期"),
+          div({ width: "178px" }, "波段区间 (低 ~ 高)"),
+          div({ width: "95px" }, "0.382"),
+          div({ width: "95px" }, "0.500"),
+          div({ width: "95px" }, "0.618"),
+          div({ width: "95px" }, "0.786"),
           div({ flex: 1, justifyContent: "flex-end" }, "现价位置")
         ),
         ...fibs.map((f) => {
@@ -291,15 +288,15 @@ export default async function handler(req) {
               padding: "8px 10px",
               borderRadius: "8px",
               backgroundColor: "rgba(30,41,59,0.45)",
-              fontSize: "14px",
+              fontSize: "13px",
             },
             div(
-              { width: "92px", alignItems: "center", gap: "6px" },
-              div({ fontWeight: 700, color: "#F8FAFC" }, f.tf),
+              { width: "86px", alignItems: "center", gap: "6px" },
+              div({ fontSize: "14px", fontWeight: 700, color: "#F8FAFC" }, f.tf),
               div(
                 {
                   fontSize: "11px",
-                  padding: "2px 6px",
+                  padding: "2px 5px",
                   borderRadius: "4px",
                   backgroundColor: isRebound ? "rgba(16,185,129,0.16)" : "rgba(244,63,94,0.16)",
                   color: isRebound ? "#34D399" : "#FB7185",
@@ -307,11 +304,12 @@ export default async function handler(req) {
                 f.dir
               )
             ),
-            div({ width: "205px", fontSize: "13px", color: "#94A3B8" }, f.range),
-            div({ width: "115px", color: "#CBD5E1" }, f.f382),
-            div({ width: "115px", fontWeight: 700, color: "#38BDF8" }, f.f500),
-            div({ width: "115px", fontWeight: 700, color: "#F59E0B" }, f.f618),
-            div({ flex: 1, justifyContent: "flex-end", fontSize: "13px", fontWeight: 700, color: "#E2E8F0" }, f.pos)
+            div({ width: "178px", color: "#94A3B8" }, f.range),
+            div({ width: "95px", color: "#CBD5E1" }, f.f382),
+            div({ width: "95px", fontWeight: 700, color: "#38BDF8" }, f.f500),
+            div({ width: "95px", fontWeight: 700, color: "#F59E0B" }, f.f618),
+            div({ width: "95px", fontWeight: 700, color: "#C084FC" }, f.f786 || "--"),
+            div({ flex: 1, justifyContent: "flex-end", fontWeight: 700, color: "#E2E8F0" }, f.pos)
           );
         })
       ),
